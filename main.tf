@@ -55,6 +55,34 @@ data "aws_iam_policy_document" "github_actions_ecr_push" {
   }
 }
 
+data "aws_iam_policy_document" "github_actions_eks_deploy" {
+  statement {
+    sid       = "DescribeStudentDirectoryCluster"
+    effect    = "Allow"
+    actions   = ["eks:DescribeCluster"]
+    resources = ["arn:aws:eks:${var.aws_region}:${var.aws_account_id}:cluster/${var.cluster_name}"]
+  }
+
+  statement {
+    sid       = "TemporarilyAllowRunnerToReachClusterEndpoint"
+    effect    = "Allow"
+    actions   = ["eks:UpdateClusterConfig"]
+    resources = ["arn:aws:eks:${var.aws_region}:${var.aws_account_id}:cluster/${var.cluster_name}"]
+
+    condition {
+      test     = "Bool"
+      variable = "eks:endpointPublicAccess"
+      values   = ["true"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "eks:endpointPrivateAccess"
+      values   = ["true"]
+    }
+  }
+}
+
 locals {
   azs = slice(data.aws_availability_zones.available.names, 0, 2)
 
@@ -244,6 +272,46 @@ resource "aws_iam_policy" "github_actions_ecr_push" {
 resource "aws_iam_role_policy_attachment" "github_actions_ecr_push" {
   role       = aws_iam_role.github_actions_ecr_push.name
   policy_arn = aws_iam_policy.github_actions_ecr_push.arn
+}
+
+resource "aws_iam_role" "github_actions_eks_deploy" {
+  name                 = "StudentDirectoryGitHubEKSDeploy"
+  assume_role_policy   = data.aws_iam_policy_document.github_actions_assume_role.json
+  max_session_duration = 3600
+
+  tags = local.common_tags
+}
+
+resource "aws_iam_policy" "github_actions_eks_deploy" {
+  name        = "StudentDirectoryGitHubEKSDeploy"
+  description = "Allow the Student Directory GitHub workflow to update its EKS API allowlist and describe its cluster."
+  policy      = data.aws_iam_policy_document.github_actions_eks_deploy.json
+
+  tags = local.common_tags
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_eks_deploy" {
+  role       = aws_iam_role.github_actions_eks_deploy.name
+  policy_arn = aws_iam_policy.github_actions_eks_deploy.arn
+}
+
+resource "aws_eks_access_entry" "github_actions_eks_deploy" {
+  cluster_name  = module.eks.cluster_name
+  principal_arn = aws_iam_role.github_actions_eks_deploy.arn
+  type          = "STANDARD"
+}
+
+resource "aws_eks_access_policy_association" "github_actions_eks_deploy" {
+  cluster_name  = module.eks.cluster_name
+  principal_arn = aws_iam_role.github_actions_eks_deploy.arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSAdminPolicy"
+
+  access_scope {
+    type       = "namespace"
+    namespaces = ["student-directory"]
+  }
+
+  depends_on = [aws_eks_access_entry.github_actions_eks_deploy]
 }
 
 resource "aws_ecr_repository" "frontend" {

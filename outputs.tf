@@ -23,6 +23,11 @@ output "github_actions_ecr_push_role_arn" {
   value       = aws_iam_role.github_actions_ecr_push.arn
 }
 
+output "github_actions_eks_deploy_role_arn" {
+  description = "IAM role ARN for the student-directory GitHub Actions Helm deployment workflow."
+  value       = aws_iam_role.github_actions_eks_deploy.arn
+}
+
 output "ecr_frontend_repository_url" {
   description = "ECR repository URL for the Student Directory frontend image."
   value       = aws_ecr_repository.frontend.repository_url

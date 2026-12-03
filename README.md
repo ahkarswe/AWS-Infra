@@ -13,6 +13,7 @@ Terraform for a small development EKS cluster in AWS account `708495056044`, Reg
 - An AWS-managed DocumentDB master password stored in Secrets Manager.
 - Two private ECR repositories for the frontend and backend container images.
 - A GitHub Actions OIDC provider and a repository/branch-scoped IAM role that can push only to those ECR repositories.
+- A separate GitHub Actions OIDC role for Helm deployment, with EKS API access configuration permissions scoped to this cluster and Kubernetes administrator access scoped to the `student-directory` namespace.
 - A monthly, account-wide AWS Budget with alerts at 80% actual spend, 100% actual spend, and 100% forecasted spend, sent to `ahkarswe@gmail.com`.
 
 The AWS provider explicitly uses the local AWS CLI profile `second-account` and refuses to run against any account other than `708495056044`. The budget is configured with the `us-east-1` provider, where the AWS Budgets API operates.
@@ -39,7 +40,9 @@ Deletion protection is disabled as requested for this test deployment. `skip_fin
 
 ## GitHub Actions image publishing
 
-The Student Directory repository workflow `.github/workflows/publish-ecr.yml` uses GitHub's OIDC token to assume `StudentDirectoryGitHubECRPush` in account `708495056044`. The role trust policy is limited to pushes from `ahkarswe/student-directory` on the `main` branch. It has no long-lived AWS keys and its policy grants image push operations only to the frontend and backend repositories.
+The Student Directory repository workflow `.github/workflows/publish-ecr.yml` uses GitHub's OIDC token to assume `StudentDirectoryGitHubECRPush` for image publishing and `StudentDirectoryGitHubEKSDeploy` for Helm deployment in account `708495056044`. Both role trust policies are limited to `ahkarswe/student-directory` on the `main` branch. Neither role needs long-lived AWS keys. The image role can push only to the frontend and backend ECR repositories. The deploy role can describe this EKS cluster and temporarily update its public API CIDR allowlist; its Kubernetes access is limited to the `student-directory` namespace.
+
+The Helm deployment job is disabled until the GitHub repository variable `EKS_DEPLOY_ENABLED` is set to `true`. Before enabling it, create the `student-directory` Kubernetes namespace and the `student-directory-runtime` Secret once from a trusted machine that can reach the EKS API. On deployment, the workflow adds only the GitHub runner's current IPv4 `/32` to the existing API allowlist and removes it at the end of the job. If a job is forcibly terminated before its cleanup step, inspect and remove the stale runner CIDR manually.
 
 On each push to `main`, the workflow builds both Docker images and pushes them to:
 
