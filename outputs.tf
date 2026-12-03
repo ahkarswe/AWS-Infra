@@ -3,6 +3,21 @@ output "cluster_name" {
   value       = module.eks.cluster_name
 }
 
+output "documentdb_cluster_endpoint" {
+  description = "Private endpoint for the Student Directory DocumentDB cluster."
+  value       = aws_docdb_cluster.student_directory.endpoint
+}
+
+output "documentdb_cluster_reader_endpoint" {
+  description = "Private reader endpoint for the Student Directory DocumentDB cluster."
+  value       = aws_docdb_cluster.student_directory.reader_endpoint
+}
+
+output "documentdb_master_secret_arn" {
+  description = "Secrets Manager ARN holding the AWS-managed DocumentDB master credentials."
+  value       = aws_docdb_cluster.student_directory.master_user_secret[0].secret_arn
+}
+
 output "github_actions_ecr_push_role_arn" {
   description = "IAM role ARN for the student-directory GitHub Actions OIDC workflow."
   value       = aws_iam_role.github_actions_ecr_push.arn

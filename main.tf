@@ -145,6 +145,79 @@ module "eks" {
   tags = local.common_tags
 }
 
+resource "aws_security_group" "documentdb" {
+  name_prefix = "${var.cluster_name}-docdb-"
+  description = "Allow DocumentDB traffic only from the EKS worker nodes."
+  vpc_id      = module.vpc.vpc_id
+
+  ingress {
+    description     = "MongoDB protocol from EKS worker nodes"
+    from_port       = 27017
+    to_port         = 27017
+    protocol        = "tcp"
+    security_groups = [module.eks.node_security_group_id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.common_tags, {
+    created_by       = "documentdb-skill"
+    generation_model = "gpt-6"
+  })
+}
+
+resource "aws_docdb_subnet_group" "student_directory" {
+  name        = "student-directory-docdb"
+  description = "Private subnets for the Student Directory DocumentDB cluster."
+  subnet_ids  = module.vpc.private_subnets
+
+  tags = merge(local.common_tags, {
+    created_by       = "documentdb-skill"
+    generation_model = "gpt-6"
+  })
+}
+
+resource "aws_docdb_cluster" "student_directory" {
+  cluster_identifier          = "student-directory-docdb"
+  engine                      = "docdb"
+  engine_version              = "8.0.0"
+  master_username             = "sdadmin"
+  manage_master_user_password = true
+  db_subnet_group_name        = aws_docdb_subnet_group.student_directory.name
+  vpc_security_group_ids      = [aws_security_group.documentdb.id]
+  storage_encrypted           = true
+  backup_retention_period     = 1
+  deletion_protection         = false
+  skip_final_snapshot         = true
+  serverless_v2_scaling_configuration {
+    min_capacity = 0.5
+    max_capacity = 1
+  }
+
+  tags = merge(local.common_tags, {
+    created_by       = "documentdb-skill"
+    generation_model = "gpt-6"
+  })
+}
+
+resource "aws_docdb_cluster_instance" "student_directory" {
+  identifier         = "student-directory-docdb-1"
+  cluster_identifier = aws_docdb_cluster.student_directory.id
+  instance_class     = "db.serverless"
+  engine             = aws_docdb_cluster.student_directory.engine
+  promotion_tier     = 0
+
+  tags = merge(local.common_tags, {
+    created_by       = "documentdb-skill"
+    generation_model = "gpt-6"
+  })
+}
+
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
