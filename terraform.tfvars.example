@@ -1,0 +1,9 @@
+# Replace this with your current public IPv4 address followed by /32.
+# Example: 203.0.113.25/32
+cluster_endpoint_public_access_cidrs = ["YOUR_PUBLIC_IP/32"]
+
+# Optional overrides
+# aws_region         = "ap-southeast-1"
+# cluster_version    = "1.37"
+# monthly_budget_usd = 250
+# budget_alert_email = "ahkarswe@gmail.com"
