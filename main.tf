@@ -15,8 +15,7 @@ locals {
 }
 
 module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "6.8.0"
+  source = "https://github.com/terraform-aws-modules/terraform-aws-vpc/archive/refs/tags/v6.8.0.tar.gz//terraform-aws-vpc-6.8.0"
 
   name = "${var.cluster_name}-vpc"
   cidr = "10.20.0.0/16"
@@ -43,8 +42,7 @@ module "vpc" {
 }
 
 module "eks" {
-  source  = "terraform-aws-modules/eks/aws"
-  version = "21.30.2"
+  source = "https://github.com/terraform-aws-modules/terraform-aws-eks/archive/refs/tags/v21.30.2.tar.gz//terraform-aws-eks-21.30.2"
 
   name               = var.cluster_name
   kubernetes_version = var.cluster_version
@@ -80,10 +78,12 @@ module "eks" {
 
   eks_managed_node_groups = {
     default = {
-      name           = "${var.cluster_name}-nodes"
-      instance_types = var.node_instance_types
-      ami_type       = "AL2023_x86_64_STANDARD"
-      capacity_type  = "ON_DEMAND"
+      name                     = "sd-eks-nodes"
+      iam_role_name            = "sd-eks-node-role"
+      iam_role_use_name_prefix = false
+      instance_types           = var.node_instance_types
+      ami_type                 = "AL2023_x86_64_STANDARD"
+      capacity_type            = "ON_DEMAND"
 
       min_size     = var.node_min_size
       desired_size = var.node_desired_size

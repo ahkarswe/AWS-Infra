@@ -10,14 +10,14 @@ terraform {
 }
 
 provider "aws" {
-  profile               = "second-account"
-  region                = var.aws_region
-  allowed_account_ids   = [var.aws_account_id]
+  profile             = "second-account"
+  region              = var.aws_region
+  allowed_account_ids = [var.aws_account_id]
 }
 
 provider "aws" {
-  alias                 = "billing"
-  profile               = "second-account"
-  region                = "us-east-1"
-  allowed_account_ids   = [var.aws_account_id]
+  alias               = "billing"
+  profile             = "second-account"
+  region              = "us-east-1"
+  allowed_account_ids = [var.aws_account_id]
 }
