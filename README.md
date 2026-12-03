@@ -8,6 +8,8 @@ Terraform for a small development EKS cluster in AWS account `708495056044`, Reg
 - One NAT Gateway shared by the private subnets to reduce networking cost. This is less resilient than one NAT Gateway per AZ.
 - An EKS cluster on Kubernetes `1.37`, with private and public API endpoints.
 - A managed node group with two `t3.medium` nodes by default, scaling up to three, using Amazon Linux 2023.
+- Two private ECR repositories for the frontend and backend container images.
+- A GitHub Actions OIDC provider and a repository/branch-scoped IAM role that can push only to those ECR repositories.
 - A monthly, account-wide AWS Budget with alerts at 80% actual spend, 100% actual spend, and 100% forecasted spend, sent to `ahkarswe@gmail.com`.
 
 The AWS provider explicitly uses the local AWS CLI profile `second-account` and refuses to run against any account other than `708495056044`. The budget is configured with the `us-east-1` provider, where the AWS Budgets API operates.
@@ -24,7 +26,18 @@ The AWS provider explicitly uses the local AWS CLI profile `second-account` and 
    terraform plan
    ```
 
-This folder only contains Terraform source. No resources have been created by writing these files.
+The Terraform configuration manages the EKS infrastructure, ECR repositories, and GitHub Actions publishing role. Keep the Terraform state private and backed up; this repository ignores local state and plan files.
+
+## GitHub Actions image publishing
+
+The Student Directory repository workflow `.github/workflows/publish-ecr.yml` uses GitHub's OIDC token to assume `StudentDirectoryGitHubECRPush` in account `708495056044`. The role trust policy is limited to pushes from `ahkarswe/student-directory` on the `main` branch. It has no long-lived AWS keys and its policy grants image push operations only to the frontend and backend repositories.
+
+On each push to `main`, the workflow builds both Docker images and pushes them to:
+
+- `708495056044.dkr.ecr.ap-southeast-1.amazonaws.com/student-directory-frontend:<commit-sha>`
+- `708495056044.dkr.ecr.ap-southeast-1.amazonaws.com/student-directory-backend:<commit-sha>`
+
+To provision these resources from a fresh checkout, follow the same identity verification and `terraform init` / plan review steps above, then apply only after checking the plan. The ECR repositories use AES-256 encryption and scan images on push. ECR storage and data transfer are usage-billed; remove old images or configure a lifecycle policy if storage grows.
 
 ## Cost notes
 

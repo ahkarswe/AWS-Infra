@@ -3,6 +3,21 @@ output "cluster_name" {
   value       = module.eks.cluster_name
 }
 
+output "github_actions_ecr_push_role_arn" {
+  description = "IAM role ARN for the student-directory GitHub Actions OIDC workflow."
+  value       = aws_iam_role.github_actions_ecr_push.arn
+}
+
+output "ecr_frontend_repository_url" {
+  description = "ECR repository URL for the Student Directory frontend image."
+  value       = aws_ecr_repository.frontend.repository_url
+}
+
+output "ecr_backend_repository_url" {
+  description = "ECR repository URL for the Student Directory backend image."
+  value       = aws_ecr_repository.backend.repository_url
+}
+
 output "cluster_endpoint" {
   description = "Kubernetes API endpoint."
   value       = module.eks.cluster_endpoint
