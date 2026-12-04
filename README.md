@@ -14,6 +14,7 @@ Terraform for a small development EKS cluster in AWS account `708495056044`, Reg
 - Two private ECR repositories for the frontend and backend container images.
 - A GitHub Actions OIDC provider and a repository/branch-scoped IAM role that can push only to those ECR repositories.
 - A separate GitHub Actions OIDC role for Helm deployment, with EKS API access configuration permissions scoped to this cluster and Kubernetes administrator access scoped to the `student-directory` namespace.
+- An IRSA role and the upstream AWS Load Balancer Controller v3.7.1 IAM policy, scoped to its `kube-system/aws-load-balancer-controller` service account.
 - A monthly, account-wide AWS Budget with alerts at 80% actual spend, 100% actual spend, and 100% forecasted spend, sent to `ahkarswe@gmail.com`.
 
 The AWS provider explicitly uses the local AWS CLI profile `second-account` and refuses to run against any account other than `708495056044`. The budget is configured with the `us-east-1` provider, where the AWS Budgets API operates.
@@ -31,6 +32,10 @@ The AWS provider explicitly uses the local AWS CLI profile `second-account` and 
    ```
 
 The Terraform configuration manages the EKS infrastructure, DocumentDB, ECR repositories, and GitHub Actions publishing role. Keep the Terraform state private and backed up; this repository ignores local state and plan files.
+
+## Public ALB ingress
+
+The AWS Load Balancer Controller uses IRSA with the policy in `policies/aws-load-balancer-controller-v3.7.1.json`. The Student Directory Helm chart creates an internet-facing ALB in the tagged public subnets and forwards HTTP traffic to the internal gateway service. The ALB currently has an AWS DNS name and HTTP listener on port 80; HTTPS requires a domain and ACM certificate. ALBs incur hourly and load-balancer-capacity charges while they exist; see [AWS Elastic Load Balancing pricing](https://aws.amazon.com/elasticloadbalancing/pricing/).
 
 ## DocumentDB settings
 
@@ -53,7 +58,7 @@ To provision these resources from a fresh checkout, follow the same identity ver
 
 ## Cost notes
 
-An EKS cluster on a standard-support Kubernetes version has a control-plane fee of `$0.10` per hour (about `$73` for a 730-hour month), before EC2 worker nodes, NAT Gateway hours and traffic, EBS volumes, public IPv4 addresses, data transfer, and other services. DocumentDB Serverless still incurs compute cost at its configured minimum of `0.5` DCU, plus storage, I/O, backups, and data transfer. These charges vary by Region and usage. AWS credits are eligibility- and expiration-limited; a budget sends alerts but does not stop spending or guarantee charges stay within remaining credits. Review current AWS pricing and billing before leaving the resources running.
+An EKS cluster on a standard-support Kubernetes version has a control-plane fee of `$0.10` per hour (about `$73` for a 730-hour month), before EC2 worker nodes, NAT Gateway hours and traffic, EBS volumes, public IPv4 addresses, data transfer, and other services. DocumentDB Serverless still incurs compute cost at its configured minimum of `0.5` DCU, plus storage, I/O, backups, and data transfer. The internet-facing ALB also incurs hourly and LCU charges. These charges vary by Region and usage. AWS credits are eligibility- and expiration-limited; a budget sends alerts but does not stop spending or guarantee charges stay within remaining credits. Review current AWS pricing and billing before leaving the resources running.
 
 The account currently has a separate `$30` monthly budget and a `$1` zero-spend budget. The `$1` budget already sends email to `ahkarswe@gmail.com`; this Terraform budget is an additional `$250` monthly account-wide alert by default. AWS Budgets can take time to evaluate and do not enforce a spending cap.
 

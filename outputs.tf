@@ -28,6 +28,11 @@ output "github_actions_eks_deploy_role_arn" {
   value       = aws_iam_role.github_actions_eks_deploy.arn
 }
 
+output "aws_load_balancer_controller_role_arn" {
+  description = "IRSA role ARN used by the AWS Load Balancer Controller in kube-system."
+  value       = aws_iam_role.aws_load_balancer_controller.arn
+}
+
 output "ecr_frontend_repository_url" {
   description = "ECR repository URL for the Student Directory frontend image."
   value       = aws_ecr_repository.frontend.repository_url
